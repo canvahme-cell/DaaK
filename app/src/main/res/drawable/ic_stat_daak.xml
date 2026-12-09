@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Daak app icon (concept B "Calling D"): a D containing a handset, with two call waves. Generated from one geometry; keep the layers in sync. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <group android:translateX="-27" android:translateY="-21">
+    <group android:translateX="-4">
+        <path android:pathData="M38,33 h11 a21,21 0 0 1 0,42 h-11 z" android:strokeColor="#FFFFFFFF" android:strokeWidth="8.5" android:strokeLineJoin="round" />
+        <group android:translateX="38.8" android:translateY="40.8" android:scaleX="1.1" android:scaleY="1.1">
+            <path android:pathData="M20.01,15.38c-1.23,0 -2.42,-0.2 -3.53,-0.56 -0.35,-0.12 -0.74,-0.03 -1.01,0.24l-1.57,1.97c-2.83,-1.35 -5.48,-3.9 -6.89,-6.83l1.95,-1.66c0.27,-0.28 0.35,-0.67 0.24,-1.02 -0.37,-1.11 -0.56,-2.3 -0.56,-3.53 0,-0.54 -0.45,-0.99 -0.99,-0.99H4.19C3.65,3 3,3.24 3,3.99 3,13.28 10.73,21 20.01,21c0.71,0 0.99,-0.63 0.99,-1.18v-3.45c0,-0.54 -0.45,-0.99 -0.99,-0.99z" android:fillColor="#FFFFFFFF" />
+        </group>
+    </group>
+    <path android:pathData="M64.9,30.3 A31,31 0 0 1 74.9,46" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" />
+    <path android:pathData="M69.4,24.9 A38,38 0 0 1 81.7,44.2" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" />
+    </group>
+</vector>

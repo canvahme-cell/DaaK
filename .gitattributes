@@ -1,0 +1,28 @@
+# Same line endings on the Windows laptop and the Linux cloud/CI machines,
+# so the two never "conflict" over invisible CRLF/LF changes.
+* text=auto
+
+# Shell scripts must stay LF (they run on Linux: GitHub Actions and Claude cloud sessions)
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Windows scripts stay CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.jar binary
+*.jks binary
+*.keystore binary
+*.db binary
+*.apk binary
+*.aab binary
+*.zip binary
+*.tgz binary

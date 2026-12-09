@@ -1,0 +1,56 @@
+# Quality gate: unit tests (incl. Roborazzi screenshots) + lint.
+# Runs on pull requests into main, on pushes to main and on demand. (The APK itself is built by
+# android-release.yml, so branch pushes don't spend Actions minutes twice.)
+name: Android checks (tests + lint)
+
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "branding/**"
+      - ".claude/**"
+      - ".github/workflows/android-release.yml"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "branding/**"
+      - ".claude/**"
+      - ".github/workflows/android-release.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # No local.properties in CI: the live-lookup BuildConfig fields are empty, so the app builds
+      # with online lookup disabled. Never put the real upstream secrets in the repo.
+      - name: Unit tests + lint
+        run: ./gradlew --no-daemon testDebugUnitTest lint
+
+      - name: Upload test, lint & screenshot-diff reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          retention-days: 14
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            app/build/outputs/roborazzi/

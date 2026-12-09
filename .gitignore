@@ -1,0 +1,34 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Kotlin compiler caches
+.kotlin
+
+# Built APKs copied by tools/build-release.ps1
+/dist
+
+# Signing keys and secrets: never commit (they live in ~/.daak-keys and GitHub Secrets)
+*.jks
+*.keystore
+*.p12
+signing.properties
+keystore.properties
+
+# Android Studio project files (machine-specific)
+/.idea/
+
+# Claude Code: personal settings stay local (shared .claude/settings.json is committed)
+.claude/settings.local.json

@@ -1,0 +1,158 @@
+# Builds a SIGNED release APK of Daak that you can download on your phone.
+#
+#  - Push to main            -> GitHub Release "vYYYY.MM.DD-HHMM" (marked Latest)
+#  - Push to any other branch -> pre-release "test-build" (always the newest branch build)
+#  - "Run workflow" button    -> same as above for the branch you pick
+# Every build is also kept for 30 days as a workflow artifact (zip).
+#
+# Signing comes from repository secrets (created by tools/setup-release-signing.ps1 on the laptop):
+#   BD_RELEASE_KEYSTORE_BASE64, BD_RELEASE_STORE_PASSWORD, BD_RELEASE_KEY_ALIAS, BD_RELEASE_KEY_PASSWORD
+# Live lookup (optional): BD_UPSTREAM_BASEURL, BD_UPSTREAM_SIGNSALT, BD_UPSTREAM_AESPASSWORD, BD_UPSTREAM_PROXIES
+# Without the signing secrets the APK is built unsigned (cannot be installed) and is not published.
+name: Android release APK
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "**.md"
+      - "branding/**"
+      - ".claude/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to Releases (direct APK download link)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TZ: Asia/Dhaka
+    outputs:
+      name: ${{ steps.ver.outputs.name }}
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Version (same scheme as laptop builds)
+        id: ver
+        run: |
+          code=$(( ( $(date -u +%s) - $(date -u -d '2025-01-01T00:00:00Z' +%s) ) / 60 ))
+          stamp=$(date +%Y.%m.%d-%H%M)
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            name="$stamp"
+          else
+            slug=$(printf '%s' "$GITHUB_REF_NAME" | sed 's#[^A-Za-z0-9]#-#g' | cut -c1-40)
+            name="$stamp-$slug"
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Daak $name (versionCode $code)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Signing key
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.BD_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing key in repository secrets. The APK is UNSIGNED and will not be published. Run tools/setup-release-signing.ps1 on the laptop once."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "BD_RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK (R8)
+        env:
+          BD_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          BD_VERSION_NAME: ${{ steps.ver.outputs.name }}
+          BD_RELEASE_STORE_PASSWORD: ${{ secrets.BD_RELEASE_STORE_PASSWORD }}
+          BD_RELEASE_KEY_ALIAS: ${{ secrets.BD_RELEASE_KEY_ALIAS }}
+          BD_RELEASE_KEY_PASSWORD: ${{ secrets.BD_RELEASE_KEY_PASSWORD }}
+          BD_UPSTREAM_BASEURL: ${{ secrets.BD_UPSTREAM_BASEURL }}
+          BD_UPSTREAM_SIGNSALT: ${{ secrets.BD_UPSTREAM_SIGNSALT }}
+          BD_UPSTREAM_AESPASSWORD: ${{ secrets.BD_UPSTREAM_AESPASSWORD }}
+          BD_UPSTREAM_PROXIES: ${{ secrets.BD_UPSTREAM_PROXIES }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          src=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          suffix=""
+          [ "${{ steps.sign.outputs.signed }}" = "true" ] || suffix="-UNSIGNED"
+          cp "$src" "out/Daak-${{ steps.ver.outputs.name }}${suffix}.apk"
+          ls -la out
+
+      - name: Upload APK (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daak-${{ steps.ver.outputs.name }}
+          path: out/*.apk
+          retention-days: 30
+
+  publish:
+    name: Publish to Releases
+    needs: build
+    if: needs.build.outputs.signed == 'true' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One publisher at a time, so two branches never fight over the "test-build" release.
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NAME: ${{ needs.build.outputs.name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Daak-${{ needs.build.outputs.name }}
+          path: out
+
+      - name: Release (main)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release create "v$NAME" out/*.apk \
+            --target "$GITHUB_SHA" \
+            --title "Daak $NAME" \
+            --notes "Signed release APK built from main @ ${GITHUB_SHA::7}. Download the .apk below and install it." \
+            --latest
+          # Keep only the 10 newest main releases.
+          gh release list --limit 100 --exclude-pre-releases --json tagName --jq '.[].tagName' \
+            | grep '^v' | tail -n +11 | while read -r tag; do
+                gh release delete "$tag" --cleanup-tag --yes
+              done
+
+      - name: Test build (other branches)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          gh release delete test-build --cleanup-tag --yes 2>/dev/null || true
+          gh release create test-build out/*.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Test build: $GITHUB_REF_NAME ($NAME)" \
+            --notes "Signed TEST APK from branch \`$GITHUB_REF_NAME\` @ ${GITHUB_SHA::7}. Not merged into main yet. Always replaced by the newest branch build."
