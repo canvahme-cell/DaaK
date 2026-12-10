@@ -4,7 +4,7 @@
 
 | কোথায় | কী |
 |---|---|
-| কোড কোথায় থাকে | GitHub: `https://github.com/canvahme-cell/DaaK` (Private) |
+| কোড কোথায় থাকে | GitHub: `https://github.com/canvahme-cell/DaaK` (Public: কোড আর APK যে কেউ দেখতে ও নামাতে পারে) |
 | ল্যাপটপের ফোল্ডার | `G:\Antigravity\bd-lookup-app\android-dialer` |
 | মোবাইল | Claude অ্যাপ → **Code** ট্যাব → `canvahme-cell/DaaK` বেছে নিন |
 | APK কোথা থেকে নামাবেন | `https://github.com/canvahme-cell/DaaK/releases` |
@@ -21,11 +21,10 @@
 
 ## একবারই করতে হবে এমন কাজ (আপনার দায়িত্ব)
 
-### ধাপ ১: GitHub এ repo Private করা (canvahme-cell অ্যাকাউন্ট দিয়ে)
-1. ব্রাউজারে খুলুন: `https://github.com/canvahme-cell/DaaK/settings`
-2. একদম নিচে **Danger Zone** → **Change repository visibility** → **Change to private** → নিশ্চিত করুন।
-
-(ল্যাপটপের git আগে থেকেই `canvahme-cell` দিয়ে লগইন করা, তাই ল্যাপটপ থেকে পুশ করতে আলাদা কোনো অনুমতি লাগবে না।)
+### ধাপ ১: repo Public না Private? (হয়ে গেছে: এখন Public)
+- **Public** হলে GitHub এর বিল্ড পুরোপুরি ফ্রি আর সীমাহীন। তবে কোড আর APK যে কেউ দেখতে ও নামাতে পারে। তাই repo Public থাকা অবস্থায় GitHub এ বানানো APK তে live caller-ID lookup এর গোপন key বসানো হয় **না**। ফলে ওই APK এ অনলাইনে কলারের নাম দেখাবে না, বাকি সব (অফলাইন কলার আইডি, ডায়ালার, ব্লকিং…) চলবে।
+- ল্যাপটপে `build-release.ps1` দিয়ে বানানো APK তে live lookup সবসময় থাকে।
+- পরে কখনো repo **Private** করলে GitHub এর APK তেও live lookup নিজে থেকেই আবার চালু হবে (key গুলো GitHub Secrets এ রাখা আছে)। কিন্তু `canvahme-cell` এর Private repo এর ফ্রি বিল্ড কোটা শেষ হয়ে যাওয়ায় তখন বিল্ড আবার আটকে যেতে পারে।
 
 ### ধাপ ২: সাইনিং key বানানো আর GitHub এ রাখা (ল্যাপটপে, একটা কমান্ড)
 APK ফোনে ইনস্টল করতে হলে সেটা একটা গোপন key দিয়ে সাইন করা থাকতে হয়। এই key আমি নিজে বানাই না বা GitHub এ বসাই না, কারণ এতে পাসওয়ার্ড লাগে। নিচের স্ক্রিপ্টটা আপনি নিজে চালাবেন, বাকিটা স্ক্রিপ্ট করে দেবে।
@@ -38,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File G:\Antigravity\bd-lookup-app\android-di
 - নিজে থেকে শক্ত একটা পাসওয়ার্ড বানিয়ে key তৈরি করবে: `C:\Users\hmemr\.daak-keys\daak-release.jks`
 - GitHub লগইন চাইলে **canvahme-cell** দিয়ে লগইন করবেন (GitHub.com → HTTPS → Yes → Login with a web browser → স্ক্রিনে দেখানো কোড ব্রাউজারে বসাবেন)। শুধু repo এর মালিকই গোপন key সেভ করতে পারে, তাই এটা লাগে।
 - key আর পাসওয়ার্ড GitHub এর **Secrets** এ রেখে দেবে (এগুলো কেউ দেখতে পায় না, শুধু বিল্ডের সময় কাজে লাগে)।
-- জিজ্ঞেস করবে, live caller-ID lookup এর সেটিংস GitHub এ পাঠাবে কিনা। **Y** দিলে GitHub এ বানানো APK তেও অনলাইনে কলারের নাম দেখাবে। না দিলে অ্যাপ পুরোপুরি অফলাইনে চলবে।
+- জিজ্ঞেস করবে, live caller-ID lookup এর সেটিংস GitHub এ রাখবে কিনা। **Y** দিলে repo Private থাকা অবস্থায় GitHub এ বানানো APK তেও অনলাইনে কলারের নাম দেখাবে। Public থাকা অবস্থায় এগুলো কখনো ব্যবহার করা হয় না।
 - শেষে প্রথম সাইন করা বিল্ডটা নিজেই চালু করে দেবে।
 
 > ⚠️ **খুব জরুরি:** `C:\Users\hmemr\.daak-keys` ফোল্ডারটা Google Drive বা পেনড্রাইভে ব্যাকআপ রাখুন। এই key হারালে ফোনে থাকা অ্যাপ আর কখনো আপডেট করা যাবে না, আনইনস্টল করে নতুন করে বসাতে হবে।
@@ -94,4 +93,5 @@ powershell -ExecutionPolicy Bypass -File G:\Antigravity\bd-lookup-app\android-di
 | Actions এ হলুদ ⚠️ লেখা "No signing key" | ধাপ ২ এর স্ক্রিপ্ট এখনো চালানো হয়নি। |
 | ফোনে "App not installed" | ফোনের Daak অন্য key দিয়ে সাইন করা। backup নিয়ে আনইনস্টল করে আবার বসান (শুধু প্রথমবার)। |
 | মোবাইলের Claude বলছে Android SDK নামাতে পারছে না | ধাপ ৪ করুন। |
-| GitHub এর ফ্রি বিল্ড সময় | Private repo তে মাসে ২০০০ মিনিট ফ্রি। একটা APK বিল্ডে প্রায় ৫-১০ মিনিট লাগে, তাই সাধারণ ব্যবহারে যথেষ্ট। |
+| GitHub এর ফ্রি বিল্ড সময় | Public repo তে বিল্ড ফ্রি আর সীমাহীন। Private করলে মাসে মাত্র ২০০০ মিনিট ফ্রি, আর `canvahme-cell` এর এই মাসের কোটা প্রায় শেষ। |
+| GitHub এর APK এ অনলাইনে কলারের নাম আসছে না | repo Public থাকলে এটাই স্বাভাবিক (ধাপ ১ দেখুন)। live lookup লাগলে ল্যাপটপের APK ব্যবহার করুন। |

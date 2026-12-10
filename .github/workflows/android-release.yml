@@ -7,7 +7,8 @@
 #
 # Signing comes from repository secrets (created by tools/setup-release-signing.ps1 on the laptop):
 #   BD_RELEASE_KEYSTORE_BASE64, BD_RELEASE_STORE_PASSWORD, BD_RELEASE_KEY_ALIAS, BD_RELEASE_KEY_PASSWORD
-# Live lookup (optional): BD_UPSTREAM_BASEURL, BD_UPSTREAM_SIGNSALT, BD_UPSTREAM_AESPASSWORD, BD_UPSTREAM_PROXIES
+# Live lookup (optional, used ONLY while the repo is private):
+#   BD_UPSTREAM_BASEURL, BD_UPSTREAM_SIGNSALT, BD_UPSTREAM_AESPASSWORD, BD_UPSTREAM_PROXIES
 # Without the signing secrets the APK is built unsigned (cannot be installed) and is not published.
 name: Android release APK
 
@@ -84,6 +85,16 @@ jobs:
           echo "BD_RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
+      - name: Live lookup on/off
+        run: |
+          if [ "${{ github.event.repository.private }}" = "true" ]; then
+            echo "Live caller-ID lookup: ON (private repo, BD_UPSTREAM_* secrets used)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Live caller-ID lookup: OFF (public repo: the APK is downloadable by anyone, so the upstream secrets are NOT baked in)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The live-lookup secrets end up inside the APK. In a PUBLIC repo anyone can download the APK,
+      # so they are only passed while the repo is private. Laptop builds always have live lookup.
       - name: Build release APK (R8)
         env:
           BD_VERSION_CODE: ${{ steps.ver.outputs.code }}
@@ -91,10 +102,10 @@ jobs:
           BD_RELEASE_STORE_PASSWORD: ${{ secrets.BD_RELEASE_STORE_PASSWORD }}
           BD_RELEASE_KEY_ALIAS: ${{ secrets.BD_RELEASE_KEY_ALIAS }}
           BD_RELEASE_KEY_PASSWORD: ${{ secrets.BD_RELEASE_KEY_PASSWORD }}
-          BD_UPSTREAM_BASEURL: ${{ secrets.BD_UPSTREAM_BASEURL }}
-          BD_UPSTREAM_SIGNSALT: ${{ secrets.BD_UPSTREAM_SIGNSALT }}
-          BD_UPSTREAM_AESPASSWORD: ${{ secrets.BD_UPSTREAM_AESPASSWORD }}
-          BD_UPSTREAM_PROXIES: ${{ secrets.BD_UPSTREAM_PROXIES }}
+          BD_UPSTREAM_BASEURL: ${{ github.event.repository.private && secrets.BD_UPSTREAM_BASEURL || '' }}
+          BD_UPSTREAM_SIGNSALT: ${{ github.event.repository.private && secrets.BD_UPSTREAM_SIGNSALT || '' }}
+          BD_UPSTREAM_AESPASSWORD: ${{ github.event.repository.private && secrets.BD_UPSTREAM_AESPASSWORD || '' }}
+          BD_UPSTREAM_PROXIES: ${{ github.event.repository.private && secrets.BD_UPSTREAM_PROXIES || '' }}
         run: ./gradlew --no-daemon assembleRelease
 
       - name: Name the APK
